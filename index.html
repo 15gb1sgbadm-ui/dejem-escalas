@@ -550,7 +550,6 @@ document.addEventListener('click', (e) => {
 
 // Fontes de dados: uma planilha por ano. Cada aba vira uma tarefa de carregamento.
 const SHEET_SOURCES = [
-  { ano: '2026', docId: '140kr3Qb6B3veBRKbLHYaUNpjTsjNMkWvn5i1NJjITck', abas: ['DEZ'] },
   { ano: '2027', docId: '1n2jcahuguW40SsSQ5r2UhH47kM5SNQlAPSF2V8UoWNo', abas: ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'] }
 ];
 const SHEET_TASKS = SHEET_SOURCES.flatMap(src => src.abas.map(aba => ({ docId: src.docId, sheetName: `${aba}/${src.ano}`, aba })));
