@@ -548,11 +548,16 @@ document.addEventListener('click', (e) => {
   }
 });
 
-const DOC_ID = '1n2jcahuguW40SsSQ5r2UhH47kM5SNQlAPSF2V8UoWNo';
-const SHEET_NAMES = ['JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+// Fontes de dados: uma planilha por ano. Cada aba vira uma tarefa de carregamento.
+const SHEET_SOURCES = [
+  { ano: '2026', docId: '140kr3Qb6B3veBRKbLHYaUNpjTsjNMkWvn5i1NJjITck', abas: ['DEZ'] },
+  { ano: '2027', docId: '1n2jcahuguW40SsSQ5r2UhH47kM5SNQlAPSF2V8UoWNo', abas: ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'] }
+];
+const SHEET_TASKS = SHEET_SOURCES.flatMap(src => src.abas.map(aba => ({ docId: src.docId, sheetName: `${aba}/${src.ano}`, aba })));
 
-async function fetchSheetCSV(sheetName) {
-  const url = `https://docs.google.com/spreadsheets/d/${DOC_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheetName)}&_t=${Date.now()}`;
+async function fetchSheetCSV(task) {
+  const url = `https://docs.google.com/spreadsheets/d/${task.docId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(task.aba)}&_t=${Date.now()}`;
+  const sheetName = task.sheetName;
   const resp = await fetch(url);
   if (!resp.ok) throw new Error(`HTTP ${resp.status} (aba ${sheetName})`);
   const text = await resp.text();
@@ -568,13 +573,13 @@ async function loadFromGoogleSheets() {
       document.getElementById('results-container').innerHTML = '<div class="loading"><span class="spinner"></span>Carregando escalas...</div>';
     }
 
-    console.log('Buscando abas:', SHEET_NAMES.join(', '));
-    const results = await Promise.allSettled(SHEET_NAMES.map(fetchSheetCSV));
+    console.log('Buscando abas:', SHEET_TASKS.map(t => t.sheetName).join(', '));
+    const results = await Promise.allSettled(SHEET_TASKS.map(fetchSheetCSV));
 
     let combined = [];
     const failedSheets = [];
     results.forEach((r, i) => {
-      const sheetName = SHEET_NAMES[i];
+      const sheetName = SHEET_TASKS[i].sheetName;
       if (r.status === 'fulfilled') {
         const parsed = parseCSVData(r.value);
         console.log(`Aba ${sheetName}: ${parsed.length} registros`);
@@ -585,7 +590,7 @@ async function loadFromGoogleSheets() {
       }
     });
 
-    const totalFailure = failedSheets.length === SHEET_NAMES.length;
+    const totalFailure = failedSheets.length === SHEET_TASKS.length;
     let usingFallback = false;
 
     if (totalFailure) {
